@@ -11,27 +11,60 @@ on:
     branches:
       - master
 
+env:
+  azure_webapp_name: dotnethub-api
+  azure_webapp_package_path: "./Dotnethub-API/publish"
+  dotnet_version: "8.x"
+  solution_path: "Dotnethub-API.sln"
+  api_project_path: "Dotnethub-API"
+  publish_dir: "./publish"
+
 # jobs
 jobs:
   build-test-publish:
     name: Build, Test and Publish
     runs-on: ubuntu-latest
+    
     steps:
       - name: Chekout source code
         uses: actions/checkout@v5
+        
       - name: setup .Net 8 SDK
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
+          
       - name: Restore dependencies
         run: dotnet restore Dotnethub-API.sln
+        
       - name: Build solution
         run: dotnet build Dotnethub-API.sln --configuration Release --no-restore
+        
       - name: Publish Web Api
-        run: dotnet publish Dotnethub-API/Dotnethub-API.csproj --configuration Release --output ./publiish --no-build
+        run: dotnet publish Dotnethub-API/Dotnethub-API.csproj --configuration Release --output ./publish --no-build
+        
       - name: Upload published artifact
         uses: actions/upload-artifact@v6
         with:
           name: Dotnethub-API
           path: ./publish
-      
+          
+  Azure-App-Service-Deployment:
+    name: Azure App service Deployment
+    runs-on: ubuntu-latest
+    needs: [build-test-publish]
+
+    steps:
+      - name: Download artifact from job
+        uses: artifacts/download-artifact@v4
+        with:
+          name: webapp
+          path: "./publish"
+
+      - name: Deploy
+        uses: azure/webapp-deploy@v2
+        with:
+          app-name: "dotnethub-api"
+          publish-profile: "./publish"
+          package: "./Dotnethub-API/publish"
+    
