@@ -52,7 +52,7 @@ jobs:
       - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
-          name: webapp
+          name: Dotnethub-API
           path: "./publish"
 
       - name: Deploy
