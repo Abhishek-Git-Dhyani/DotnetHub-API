@@ -56,7 +56,7 @@ jobs:
           path: "./publish"
 
       - name: Deploy
-        uses: Azure/webapp-deploy@v2
+        uses: Azure/webapps-deploy@v2
         with:
           app-name: "dotnethub-api"
           publish-profile: "./publish"
