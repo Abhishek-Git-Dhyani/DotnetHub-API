@@ -14,7 +14,7 @@ on:
 # jobs
 jobs:
   build-test-publish:
-    name: Build, Test and PUblish
+    name: Build, Test and Publish
     runs-on: ubuntu-latest
     steps:
       - name: Chekout source code
@@ -26,7 +26,7 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore Dotnethub-API.sln
       - name: Build solution
-        run: dotnet build Dotnethub-API.slm --configuration Release --no-restore
+        run: dotnet build Dotnethub-API.sln --configuration Release --no-restore
       - name: Publish Web Api
         run: dotnet publish Dotnethub-API/Dotnethub-API.csproj --configuration Release --output ./publiish --no-build
       - name: Upload published artifact
