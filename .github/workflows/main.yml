@@ -1,0 +1,37 @@
+# Name of the workflow
+name: dotnethub-api
+
+# Setting up the triggers for the flow
+on:
+  push:
+    branches:
+      - master
+      - feature/**
+  pull_request:
+    branches:
+      - master
+
+# jobs
+jobs:
+  build-test-publish:
+    name: Build, Test and PUblish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chekout source code
+        uses: actions/checkout@v5
+      - name: setup .Net 8 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore dependencies
+        run: dotnet restore Dotnethub-API.sln
+      - name: Build solution
+        run: dotnet build Dotnethub-API.slm --configuration Release --no-restore
+      - name: Publish Web Api
+        run: dotnet publish Dotnethub-API/Dotnethub-API.csproj --configuration Release --output ./publiish --no-build
+      - name: Upload published artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Dotnethub-API
+          path: ./publish
+      
