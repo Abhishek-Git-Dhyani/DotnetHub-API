@@ -97,7 +97,7 @@ jobs:
         uses: actions/download-artifact@v5
         with:
           name: Dotnethub-API
-          path: "./publish"
+          path: "${{ vars.TEMP_PUBLISH_PATH}}"
         
       - name: Backup Current IIs deployment
         shell: powershell
