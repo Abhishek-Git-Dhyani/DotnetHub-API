@@ -20,4 +20,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+app.MapGet("Health", () =>
+{
+    return "Hellow this works";
+});
+
 app.Run();

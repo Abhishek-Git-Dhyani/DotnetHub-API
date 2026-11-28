@@ -40,7 +40,8 @@ jobs:
         with:
           name: Dotnethub-API
           path: ./publish
-          
+  
+  # Production Deployment
   Azure-App-Service-Deployment:
     name: Azure App service Deployment
     runs-on: ubuntu-latest
@@ -61,4 +62,213 @@ jobs:
           app-name: Dotnethub-API
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: "./publish"
+          
+  # Stating Deployment
+  Cd-Deployment-Self-Hosted-Runner:
+    name: Deploy to IIS
+    needs: build-test-publish
+    runs-on: [self-hosted, windows, X64]
+    environment:
+        name: Staging
     
+    steps:
+      - name: Ensure deployment folder Exist
+          shell: powershell
+          run: |
+            $tempPath = "${{ vars.TEMP_PUBLISH_PATH }}"
+            $backupPath = "${{ vars.BACKUP_PATH }}"
+            $deployPath = "${{ vars.DEPLOY_PATH }}"
+            
+            if(!(Test-Path $tempPath)){
+                New-Item -ItemType Directory -Path $tempPath -Force | Out-Null
+            }
+            
+            if(!(Test-Path $backupPath)){
+                New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
+            }
+            
+            if(!(Test-Path $deployPath)){
+                New-Item -ItemType Directory -Path $deployPath -Force | Out-Null
+            }
+            
+            Write-Host "Required folders verified successfully"
+        
+        - name: Download publish artifact
+          uses: actions/download-artifact@v5
+          with:
+            name: studentmanagement-api-publish
+            path: ${{ vars.TEMP_PUBLISH_PATH }}
+        
+        - name: Backup Current IIs deployment
+          shell: powershell
+          run: |
+            $source = "${{ vars.DEPLOY_PATH }}"
+            $backup = "${{ vars.BACKUP_PATH }}"
+            
+            Write-Host "Preparing backup..."
+            
+            if(Test-Path $backup){
+                Get-ChildItem -Path $backup -Force -ErrorAction SilentlyContinue | 
+                Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            
+            if (Test-Path $source){
+                robocopy $source $backup /MIR /R:2 /W:5
+                $exitCode = $LASTEXITCODE
+                if ($exitCode -ge 8){
+                    throw "Backup failed. Robocopy exit code: $exitCode"
+                }
+                
+                Write-Host "Backkup completed successfully. Robocopy exit code: $exitCode"
+                
+                exit 0
+            }
+            else{
+                Write-Host "Deployment path does not exist yet. skipping backup"
+            }
+        
+        - name: Stop IIS App pool
+          shell: powershell
+          run: |
+            Import-Module WebAdministration
+            $appPool = "${{ vars.IIS_APP_POOL }}"
+            $state = (Get-WebAppPoolState -Name $appPool).Value
+            
+            if ($state -ne "Stopped"){
+                Stop-WebAppPool -Name $appPool
+                Write-Host "IIS App Pool stopped successfully"
+            }
+            else {
+                Write-Host "IIS App Pool is already stopped"
+            }
+        
+        - name: Wait After Stopping App pool
+          shell: powershell
+          run: Start-Sleep -Seconds 5
+        
+        - name: Clean deployment temp folder check
+          shell: powershell
+          run: |
+            $source = "${{ vars.TEMP_PUBLISH_PATH}}"
+            if(!(Test-Path $source)){
+                throw "Temp publish path does not exist: $source"
+            }
+            $files = Get-ChildItem -Path $source -Force -ErrorAction SilentlyContinue
+            
+            if ($null -eq $files -or $files.Count -eq 0){
+                throw "Temp publish path is empty. Deployment artifact was not downloaded correctly"
+            }
+            
+            Write-Host "Publish artifact is available for deployment"
+        
+        - name: Deploy published file to IIS folder
+          shell: powershell
+          run: |
+            $source = "${{ vars.TEMP_PUBLISH_PATH }}"
+            $destination = "${{ vars.DEPLOY_PATH }}"
+            
+            if (!(Test-Path $destination)){
+                New-Item -Item-Type Directory -Path $destination -Force |  Out-Null
+            }
+            
+            robocopy $source $destination /MIR /R:2 /W:5
+            
+            $exitCode = $LASTEXITCODE
+            
+            if ($exitCode -ge 8) {
+                throw "Deployment failed during file copy. Robocopy exit code : $exitCode"
+            }
+            
+            Write-Host "Deployment copy completed successfully. Robocopy exit code: $exitCode"
+            
+            exit 0
+        
+        - name: Start IIS App pool
+          shell: powershell
+          run: |
+            Import-Module WebAdministration
+            
+            $appPool = "${{ vars.IIS_APP_POOL }}"
+            $state = (Get-WebAppPoolState -Name $appPool).value
+            
+            if ($state -ne "started") {
+                start-WebAppPool -Name $appPool
+                Write-Host "IIS App Pool started successfully"
+            }
+            else{
+                Write-Host "IIS App Pool is already styarted"
+            }
+        
+        - name: Wait for application startup
+          shell: powershell
+          run: Start-Sleep -Seconds 10
+        
+        - name: Rollback Deployment on failure
+          if: ${{ failure() }}
+          shell: powershell
+          run: |
+            Import-Module WebAdministration
+            
+            $appPool = "${{ vars.IIS_APP_POOL }}"
+            $backup = "${{ vars.BACKUP_PATH }}"
+            $destination = "${{ vars.DEPLOY_PATH }}"
+            
+            Write-Host "Deployment validation failed. Starting rollbck..."
+            
+            if (!(Test-Path $backup)){
+                throw "Rollback failed. Backup path does not exist: $backup"
+            }
+            
+            $backupFiles = Get-ChildItem -Path $backup -Force -ErrorAction SilentlyContinue
+            
+            if ($null -eq $backupFiles -or $backupFiles.Count -eq 0) {
+                throw "Rollback failed. Backup sfolder is empty."
+            }
+            
+            $state = (Get-WebAppPoolState -Name $appPool).Value
+            
+            if ($state -ne "Stopped"){
+                Stop-WebAppPool -Name $appPool
+                Write-Host "IIS App Pool stopped for rollback"
+            }
+            else{
+                Write-Host "IIS App pool already stopped"
+            }
+            
+            Start-Sleep -Seconds 5
+            
+            if (!(Test-Path $destination)){
+                New-Item -ItemType Directory -Path $destination -Force | Out-Null 
+            }
+            
+            robocopy $backup $destination /MIR /R:2 /W:5
+            
+            #exitCode = $LASTEXITCODE
+            
+            if ($exitCode -ge 8) {
+                trow "ROllback file restore failed . robocopy exit code: $exitCode"
+            }
+            
+            Write-Host "Rollback copy completed successfully. Robocopy exit code: $exitCode"
+            
+            $state = (Get-WebAppPoolState -Name $appPool).value
+            
+            if ($state -ne "Started"){
+                Start-WebAppPool -Name $appPool
+                Write-Host "IIS App Pool started after rollback"
+            }
+            else{
+                Write-Host "IIS App Pool already started"
+            }
+            
+            Start-Sleep -Seconds 10
+            
+            Write-Host "Rollback completed successfully"
+            
+            exit 0
+        
+        - name: Mark workflow as failed after rollback
+          if: ${{ failure() }}
+          shell: powershell
+          run: |
+            throw "Deployment failed. Roolback was executed"
