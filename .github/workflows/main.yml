@@ -96,8 +96,8 @@ jobs:
       - name: Download publish artifact
         uses: actions/download-artifact@v5
         with:
-          name: studentmanagement-api-publish
-          path: ${{ vars.TEMP_PUBLISH_PATH }}
+          name: Dotnethub-API
+          path: "./publish"
         
       - name: Backup Current IIs deployment
         shell: powershell
