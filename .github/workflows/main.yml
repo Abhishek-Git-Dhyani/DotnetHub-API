@@ -73,8 +73,8 @@ jobs:
     
     steps:
       - name: Ensure deployment folder Exist
-          shell: powershell
-          run: |
+        shell: powershell
+        run: |
             $tempPath = "${{ vars.TEMP_PUBLISH_PATH }}"
             $backupPath = "${{ vars.BACKUP_PATH }}"
             $deployPath = "${{ vars.DEPLOY_PATH }}"
@@ -93,15 +93,15 @@ jobs:
             
             Write-Host "Required folders verified successfully"
         
-        - name: Download publish artifact
-          uses: actions/download-artifact@v5
-          with:
-            name: studentmanagement-api-publish
-            path: ${{ vars.TEMP_PUBLISH_PATH }}
+      - name: Download publish artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: studentmanagement-api-publish
+          path: ${{ vars.TEMP_PUBLISH_PATH }}
         
-        - name: Backup Current IIs deployment
-          shell: powershell
-          run: |
+      - name: Backup Current IIs deployment
+        shell: powershell
+        run: |
             $source = "${{ vars.DEPLOY_PATH }}"
             $backup = "${{ vars.BACKUP_PATH }}"
             
@@ -127,9 +127,9 @@ jobs:
                 Write-Host "Deployment path does not exist yet. skipping backup"
             }
         
-        - name: Stop IIS App pool
-          shell: powershell
-          run: |
+      - name: Stop IIS App pool
+        shell: powershell
+        run: |
             Import-Module WebAdministration
             $appPool = "${{ vars.IIS_APP_POOL }}"
             $state = (Get-WebAppPoolState -Name $appPool).Value
@@ -142,13 +142,13 @@ jobs:
                 Write-Host "IIS App Pool is already stopped"
             }
         
-        - name: Wait After Stopping App pool
-          shell: powershell
-          run: Start-Sleep -Seconds 5
+      - name: Wait After Stopping App pool
+        shell: powershell
+        run: Start-Sleep -Seconds 5
         
-        - name: Clean deployment temp folder check
-          shell: powershell
-          run: |
+      - name: Clean deployment temp folder check
+        shell: powershell
+        run: |
             $source = "${{ vars.TEMP_PUBLISH_PATH}}"
             if(!(Test-Path $source)){
                 throw "Temp publish path does not exist: $source"
@@ -161,9 +161,9 @@ jobs:
             
             Write-Host "Publish artifact is available for deployment"
         
-        - name: Deploy published file to IIS folder
-          shell: powershell
-          run: |
+      - name: Deploy published file to IIS folder
+        shell: powershell
+        run: |
             $source = "${{ vars.TEMP_PUBLISH_PATH }}"
             $destination = "${{ vars.DEPLOY_PATH }}"
             
@@ -183,9 +183,9 @@ jobs:
             
             exit 0
         
-        - name: Start IIS App pool
-          shell: powershell
-          run: |
+      - name: Start IIS App pool
+        shell: powershell
+        run: |
             Import-Module WebAdministration
             
             $appPool = "${{ vars.IIS_APP_POOL }}"
@@ -199,14 +199,14 @@ jobs:
                 Write-Host "IIS App Pool is already styarted"
             }
         
-        - name: Wait for application startup
-          shell: powershell
-          run: Start-Sleep -Seconds 10
+      - name: Wait for application startup
+        shell: powershell
+        run: Start-Sleep -Seconds 10
         
-        - name: Rollback Deployment on failure
-          if: ${{ failure() }}
-          shell: powershell
-          run: |
+      - name: Rollback Deployment on failure
+        if: ${{ failure() }}
+        shell: powershell
+        run: |
             Import-Module WebAdministration
             
             $appPool = "${{ vars.IIS_APP_POOL }}"
@@ -267,8 +267,8 @@ jobs:
             
             exit 0
         
-        - name: Mark workflow as failed after rollback
-          if: ${{ failure() }}
-          shell: powershell
-          run: |
+      - name: Mark workflow as failed after rollback
+        if: ${{ failure() }}
+        shell: powershell
+        run: |
             throw "Deployment failed. Roolback was executed"
