@@ -1,9 +1,26 @@
+using Dotnethub_BussinessLayer;
+using Dotnethub_BussinessLayer.OptionSnapshots;
+using Dotnethub_DataAccessLayer;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+//builder.Services.AddControllers();
+
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(x =>
+    {
+        x.SuppressModelStateInvalidFilter = true;
+    });
+
+builder.Services.Configure<JwtSetting>(builder.Configuration.GetSection("JwtSetting"));
+builder.Services.Configure<CloudinarySetting>(builder.Configuration.GetSection("CloudinarySetting"));
+
+builder.Services
+    .AddBussinessLayer()
+    .AddDataAccessLayer();
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -19,6 +36,8 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.UseCors(x => x.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 
 app.MapGet("Health", () =>
 {
