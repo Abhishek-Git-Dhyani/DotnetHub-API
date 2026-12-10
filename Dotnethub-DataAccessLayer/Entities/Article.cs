@@ -8,6 +8,6 @@
         public string ArticleHeader { get; set; }
         public string ArticleDescription { get; set; }
         public DateTime ReleaseDate { get; set; }
-        public ArticleBody[] Articlebody { get; set; }
+        public ICollection<ArticleBody> Articlebody { get; set; } = new List<ArticleBody>();
     }
 }

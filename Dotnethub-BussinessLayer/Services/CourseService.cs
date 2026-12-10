@@ -1,15 +1,39 @@
 ﻿
 using AutoMapper;
+using Azure.Storage.Blobs.Models;
 using Dotnethub_DataAccessLayer.Entities.ValueObjects;
+using Dotnethub_DataAccessLayer.Enums;
 
 namespace Dotnethub_BussinessLayer.Services
 {
     public class CourseService(IUnitOfWork _uow, IImageService imageService, IMapper _mapper) : ICourseService
     {
-        public Task AddArticle(ArticleDto article)
+        public async Task AddArticleContent(ArticleContentDto articleContent)
         {
-            throw new NotImplementedException();
-        }
+            Article article = new Article();
+
+            article.ArticleId = articleContent.ArticleId;
+
+            if(articleContent.Blocktype == BlockCategory.Image)
+            {
+                var result = await imageService.UploadPhotoAsync(articleContent.Image);
+
+                article.Articlebody.Add(new ArticleBody()
+                {
+                    Blocktype = articleContent.Blocktype,
+                    Text = result.SecureUrl.AbsoluteUri
+                });
+            }
+            else
+            {
+                article.Articlebody.Add(new ArticleBody()
+                {
+                    Blocktype = articleContent.Blocktype,
+                    Text = articleContent.Text
+                });
+            }
+
+            await _uow.Course.AddArticle(article);        }
 
         public async Task AddCourse(CourseDto course)
         {
@@ -91,9 +115,18 @@ namespace Dotnethub_BussinessLayer.Services
             return courses;
         }
 
-        public Task<Article> GetArticleById(Guid articleId)
+        public async Task<FullArticleDto> GetArticleById(Guid articleId)
         {
-            throw new NotImplementedException();
+
+            var article = await _uow.Course.GetArticalById(articleId);
+
+            return new FullArticleDto()
+            {
+                ArticleId = article.ArticleId,
+                ArticleHeader = article.ArticleHeader,
+                ArticleDescription = article.ArticleDescription,
+                ArticleBody = article.Articlebody
+            };
         }
 
         public async Task<CourseContentDto> GetCourseContentById(Guid courseId)

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Dotnethub_BussinessLayer.DTOs
 {
-    public class ArticleDto
+    public class AddArticleDto
     {
         public Guid ArticleId { get; set; }
         public string? ArticleHeader { get; set; }

@@ -26,6 +26,11 @@ namespace Dotnethub_API.Controllers
         {
             await courseService.AddSectionContent(sectionContent);
         }
+        [HttpPost]
+        public async Task AddArticleContent(ArticleContentDto content)
+        {
+            await courseService.AddArticleContent(content);
+        }
         [HttpGet]
         public async Task<IEnumerable<CourseDto>> GetCourses()
         {
@@ -38,12 +43,16 @@ namespace Dotnethub_API.Controllers
             var result = await courseService.GetLatestCourses();
             return result;
         }
-
         [HttpGet]
         public async Task<CourseContentDto> GetCourseContent(Guid Id)
         {
             var result = await courseService.GetCourseContentById(Id);
             return result;
+        }
+        [HttpGet]
+        public async Task<FullArticleDto> GetArticleById([FromQuery] Guid Id)
+        {
+            return await courseService.GetArticleById(Id);
         }
     }
 }
