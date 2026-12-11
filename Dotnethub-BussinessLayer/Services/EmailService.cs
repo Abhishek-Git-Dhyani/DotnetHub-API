@@ -1,5 +1,6 @@
 ﻿using Dotnethub_BussinessLayer.OptionSnapshots;
 using Dotnethub_DataAccessLayer.Entities.ValueObjects;
+using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -37,7 +38,9 @@ namespace Dotnethub_BussinessLayer.Services
                 mail_Setting.EmailId,
                 mail_Setting.Password);
 
-            //await client.SendAsync(message);
+            var request = new SendRequest(message);
+
+            await client.SendAsync(request);
 
             await client.DisconnectAsync(true);
         }

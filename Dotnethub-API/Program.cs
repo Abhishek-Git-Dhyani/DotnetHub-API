@@ -16,6 +16,7 @@ builder.Services.AddControllers()
 
 builder.Services.Configure<JwtSetting>(builder.Configuration.GetSection("JwtSetting"));
 builder.Services.Configure<CloudinarySetting>(builder.Configuration.GetSection("CloudinarySetting"));
+builder.Services.Configure<MailSetting>(builder.Configuration.GetSection("MailSettings"));
 
 builder.Services
     .AddBussinessLayer()

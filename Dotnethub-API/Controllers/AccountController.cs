@@ -19,8 +19,8 @@ namespace Dotnethub_API.Controllers
             return result;
         }
 
-        [HttpPost]
-        public async Task Register(string emailId)
+        [HttpGet]
+        public async Task Register([FromQuery] string emailId)
         {
             await userService.SendRegistrationLink(emailId);
         }

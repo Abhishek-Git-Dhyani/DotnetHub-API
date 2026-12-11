@@ -1,12 +1,13 @@
 ﻿using Dotnethub_BussinessLayer.Interfaces;
 using Dotnethub_DataAccessLayer.Entities.ValueObjects;
 using Dotnethub_DataAccessLayer.Enums;
+using Microsoft.Extensions.Configuration;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Dotnethub_BussinessLayer.Services
 {
-    public class UserService(IUnitOfWork _uow, ITokenService tokenService, INotification<MailAddress> notification) : IUserService
+    public class UserService(IUnitOfWork _uow, ITokenService tokenService, INotification<MailAddress> notification, IConfiguration configuration) : IUserService
     {
         public async Task<TokenDto> UserLogin(LoginDto credintials)
         {
@@ -35,7 +36,7 @@ namespace Dotnethub_BussinessLayer.Services
         {
             var token = tokenService.GenerateRegistrationToken(sendTo);
 
-            var registrationLink = $"http://localhost:4200/SignUp?token={Uri.EscapeDataString(token)}";
+            var registrationLink = $"{configuration.GetSection("BaseUrl")}/SignUp?token={Uri.EscapeDataString(token)}";
 
             await notification.Notify(new MailAddress()
             {
