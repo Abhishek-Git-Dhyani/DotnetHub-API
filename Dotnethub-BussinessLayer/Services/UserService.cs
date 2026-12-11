@@ -36,7 +36,7 @@ namespace Dotnethub_BussinessLayer.Services
         {
             var token = tokenService.GenerateRegistrationToken(sendTo);
 
-            var registrationLink = $"{configuration.GetSection("BaseUrl")}/SignUp?token={Uri.EscapeDataString(token)}";
+            var registrationLink = $"{configuration["BaseUrl"]}/SignUp?token={Uri.EscapeDataString(token)}";
 
             await notification.Notify(new MailAddress()
             {
